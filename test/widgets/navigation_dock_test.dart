@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/icons/icons.dart';
@@ -47,6 +48,7 @@ Widget _page(String title, {IconButtonData? primaryAction}) {
 Future<ProviderContainer> _pumpHome(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  bool includeProxies = false,
   bool settle = true,
 }) async {
   tester.view.physicalSize = _mobileSize;
@@ -67,6 +69,12 @@ Future<ProviderContainer> _pumpHome(
               label: PageLabel.dashboard,
               builder: (_) => _page('dashboard'),
             ),
+            if (includeProxies)
+              NavigationItem(
+                glyph: AppGlyphs.proxies,
+                label: PageLabel.proxies,
+                builder: (_) => _page('proxies'),
+              ),
             NavigationItem(
               glyph: AppGlyphs.profiles,
               label: PageLabel.profiles,
@@ -85,6 +93,7 @@ Future<ProviderContainer> _pumpHome(
   addTearDown(container.dispose);
   globalState.container = container;
   container.read(viewSizeProvider.notifier).value = _mobileSize;
+  bindMobileNavigation(container);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -122,6 +131,60 @@ void main() {
   setUp(() {
     navigationPort = navigation;
     addTearDown(() => navigationPort = null);
+  });
+
+  testWidgets('默认进入代理，三个页面共用同一个启停按钮', (tester) async {
+    final container = await _pumpHome(tester, includeProxies: true);
+    final bar = find.byType(FloatingNavigationBar);
+    final tabs = find.descendant(of: bar, matching: find.byType(GlyphIcon));
+    final button = find.byType(StartButton);
+    final initialState = tester.state(button);
+    bool running() =>
+        tester.widget<BreathingFill>(find.byType(BreathingFill)).active;
+
+    expect(tester.widget<FloatingNavigationBar>(bar).selectedIndex, 1);
+    expect(find.text('page:proxies'), findsOneWidget);
+    expect(running(), isFalse);
+
+    container.read(runTimeProvider.notifier).value = 1000;
+    await tester.pump();
+    expect(running(), isTrue);
+    await tester.tap(tabs.at(2));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('page:profiles'), findsOneWidget);
+    expect(tester.state(button), same(initialState));
+    expect(running(), isTrue);
+
+    container.read(runTimeProvider.notifier).value = null;
+    await tester.pumpAndSettle();
+    await tester.tap(tabs.first);
+    await tester.pumpAndSettle();
+    expect(find.text('page:dashboard'), findsOneWidget);
+    expect(tester.state(button), same(initialState));
+    expect(running(), isFalse);
+  });
+
+  test('启动后没有可用代理组时回到仪表盘，入口恢复不抢占当前页', () {
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWithValue([
+          const Profile(id: 1, autoUpdateDuration: Duration.zero),
+        ]),
+      ],
+    );
+    addTearDown(container.dispose);
+    bindMobileNavigation(container);
+    expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+
+    container.read(initProvider.notifier).value = true;
+    container.read(currentNavigationItemsStateProvider);
+    expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+
+    container.read(currentPageLabelProvider.notifier).toProfiles();
+    container.read(initProvider.notifier).value = false;
+    container.read(currentNavigationItemsStateProvider);
+    expect(container.read(currentPageLabelProvider), PageLabel.profiles);
   });
 
   testWidgets('the start button holds the end of the dock on the dashboard', (

@@ -77,9 +77,11 @@ class _HomeShell extends ConsumerWidget {
     final hasProfile = ref.watch(
       profilesProvider.select((profiles) => profiles.isNotEmpty),
     );
-    final isDashboard = ref.watch(
-      currentPageLabelProvider.select((label) => label == PageLabel.dashboard),
-    );
+    final showStartButton = switch (state.pageLabel) {
+      PageLabel.dashboard || PageLabel.proxies || PageLabel.profiles =>
+        hasProfile,
+      _ => false,
+    };
     return Material(
       color: context.colorScheme.surface,
       child: Column(
@@ -117,9 +119,7 @@ class _HomeShell extends ConsumerWidget {
                         onSelected: (index) {
                           _handleToPage(navigationItems[index].label, ref);
                         },
-                        trailing: hasProfile && isDashboard
-                            ? const StartButton()
-                            : null,
+                        trailing: showStartButton ? const StartButton() : null,
                       ),
                     ),
                   ),

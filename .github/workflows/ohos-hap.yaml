@@ -1,0 +1,99 @@
+name: 鸿蒙 HAP 打包
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohos-hap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hap:
+    name: 编译未签名 HAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - name: 检出源码和内核子模块
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: 安装 Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.4'
+          cache-dependency-path: core/go.sum
+
+      - name: 准备鸿蒙 Go 工具链
+        run: |
+          git clone -b v0.1.0 --depth 1 https://github.com/DreamistW/go-ohos-port.git "$RUNNER_TEMP/go-ohos-port"
+          python3 "$RUNNER_TEMP/go-ohos-port/scripts/prepare-toolchain.py" "$RUNNER_TEMP/ohos-go"
+          echo "GOROOT=$RUNNER_TEMP/ohos-go/go" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/ohos-go/go/bin" >> "$GITHUB_PATH"
+
+      - name: 缓存 Rust 构建依赖
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: plugins/rust_api/rust
+          cache-directories: .dart_tool/hooks_runner
+
+      - name: 安装鸿蒙 Flutter
+        uses: tljk/flutter-action@f53f6034f7af1d37513c7e6a84f763cc0fd1ad74
+        with:
+          channel: oh-3.47.7-preview
+          flutter-version: '3.47.7+ohos-0.0.1-pre'
+          git-source: https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          cache: true
+          cache-key: ohos-flutter-:os:-:version:-:arch:-${{ hashFiles('.github/revert_flutter_ohos.sh') }}
+          pub-cache: true
+
+      - name: 应用项目的 Flutter 兼容补丁
+        run: bash .github/revert_flutter_ohos.sh
+
+      - name: 安装鸿蒙 SDK
+        uses: ErBWs/setup-ohos@4dbb63025116eb6165ceac58a4bf47cbdc5ac721
+        with:
+          version: '26.0.0.821'
+          cache: true
+
+      - name: 构建鸿蒙手机安装包
+        run: |
+          flutter pub get
+          dart setup.dart ohos --targets hap --env stable -v
+
+      - name: 核对安装包版本和 ARM64 原生库
+        id: package
+        shell: bash
+        run: |
+          version=$(awk '/^version:/ {print $2; exit}' pubspec.yaml)
+          shopt -s nullglob
+          packages=(dist/*.hap)
+          if (( ${#packages[@]} != 1 )); then
+            echo "::error::预期生成一个 HAP，实际为 ${#packages[@]} 个"
+            exit 1
+          fi
+          hap=${packages[0]}
+          unzip -p "$hap" module.json | jq -e --arg version "$version" '
+            .app | (.versionName + "+" + (.versionCode | tostring)) == $version
+          '
+          for lib in libclash libcore librust_api; do
+            unzip -tq "$hap" "libs/arm64-v8a/$lib.so"
+          done
+          name="FlClash-$version-ohos-unsigned"
+          mv "$hap" "dist/$name.hap"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: 上传未签名 HAP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/${{ steps.package.outputs.name }}.hap
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

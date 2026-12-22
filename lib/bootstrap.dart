@@ -24,6 +24,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/palettes/tonal_palette.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+void bindMobileNavigation(ProviderContainer container) {
+  // 启动时按配置预选代理，内核就绪后入口可能因没有可用代理组而消失。
+  container.listen(
+    currentNavigationItemsStateProvider.select(
+      (state) => state.value.any((item) => item.label == PageLabel.proxies),
+    ),
+    (previous, available) {
+      final page = container.read(currentPageLabelProvider.notifier);
+      if (previous == null && available) {
+        page.toPage(PageLabel.proxies);
+      } else if (!available && page.value == PageLabel.proxies) {
+        page.toPage(PageLabel.dashboard);
+      }
+    },
+    fireImmediately: true,
+  );
+}
+
 class Bootstrap {
   static Bootstrap? _instance;
 
@@ -125,6 +143,9 @@ class Bootstrap {
         );
     final profiles = await database.profilesDao.query().get();
     container.read(profilesProvider.notifier).setAndReorder(profiles);
+    if (!system.isDesktop && !system.isTV) {
+      bindMobileNavigation(container);
+    }
     await AppLocalizations.load(
       getLocaleForString(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,
