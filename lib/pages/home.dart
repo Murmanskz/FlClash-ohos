@@ -78,8 +78,9 @@ class _HomeShell extends ConsumerWidget {
       profilesProvider.select((profiles) => profiles.isNotEmpty),
     );
     final showStartButton = switch (state.pageLabel) {
-      PageLabel.dashboard || PageLabel.proxies || PageLabel.profiles =>
-        hasProfile,
+      PageLabel.dashboard ||
+      PageLabel.proxies ||
+      PageLabel.profiles => hasProfile,
       _ => false,
     };
     return Material(
