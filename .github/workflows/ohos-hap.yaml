@@ -1,6 +1,9 @@
 name: 鸿蒙 HAP 打包
 
 on:
+  push:
+    branches:
+      - 'v*-ohos'
   workflow_dispatch:
 
 permissions:
@@ -95,5 +98,5 @@ jobs:
           name: ${{ steps.package.outputs.name }}
           path: dist/${{ steps.package.outputs.name }}.hap
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           compression-level: 0
