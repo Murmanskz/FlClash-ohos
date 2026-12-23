@@ -128,14 +128,14 @@ class _HomeShell extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (system.isOhos)
-                  _OhosNavigationSync(
-                    visible: isMobile && floating,
-                    showStartButton: showStartButton,
-                  ),
               ],
             ),
           ),
+          if (system.isOhos)
+            _OhosNavigationSync(
+              visible: isMobile && floating,
+              showStartButton: showStartButton,
+            ),
           AnimatedVisibility.bottomNavigation(
             visible: isMobile && !floating,
             child: _NavigationPadding(
