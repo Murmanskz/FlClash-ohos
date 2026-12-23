@@ -13,6 +13,7 @@ import {
 
 let storage = LocalStorage.getShared()
 const EVENT_BACK_PRESS = 'EVENT_BACK_PRESS'
+const TABS_HEIGHT = 128
 
 // $r 只接受字面量资源名，所以按页签逐个列出。
 function tabSymbolResource(label: string, selected: boolean): Resource {
@@ -57,9 +58,10 @@ struct Index {
         .fontSize(24)
         .fontColor([$r('sys.color.ohos_id_color_activated')])
     }
-    .width(48)
-    .height(48)
+    .width('100%')
+    .height('100%')
     .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
     .onClick(() => {
       this.context.eventHub.emit(EVENT_NAVIGATION_TOGGLE)
     })
@@ -76,12 +78,16 @@ struct Index {
               .height('100%')
               .hitTestBehavior(HitTestMode.None)
           }
+          .backgroundColor(Color.Transparent)
           .tabBar(new BottomTabBarStyle({
             normal: tabSymbol(label, false),
             selected: tabSymbol(label, true),
           }, this.navigation.titles[index] ?? label))
         }, (label: string, index: number) => `${label}:${this.navigation.titles[index]}`)
       }
+      // 只占底部一条，内容区不能盖住上层 FlutterPage。
+      .width('100%')
+      .height(TABS_HEIGHT)
       .barOverlap(true)
       .vertical(false)
       .barPosition(BarPosition.End)
@@ -110,6 +116,7 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .alignContent(Alignment.Bottom)
   }
 
   onBackPress(): boolean {
