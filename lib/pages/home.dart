@@ -106,7 +106,7 @@ class _HomeShell extends ConsumerWidget {
                   end: 0,
                   bottom: 0,
                   child: AnimatedVisibility.bottomNavigation(
-                    visible: isMobile && floating,
+                    visible: isMobile && floating && !system.isOhos,
                     child: _NavigationPadding(
                       child: NavigationDock(
                         destinations: [

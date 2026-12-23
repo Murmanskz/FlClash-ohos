@@ -19,7 +19,7 @@ struct WidgetCard {
       this.title = 'FlClash'
       postCardAction(this, {  
         action: 'call',
-        bundleName: 'com.follow.clash',
+        bundleName: 'com.follow.clash.hds',
         abilityName: 'TempAbility',
         params: {
           method: 'call'
@@ -29,7 +29,7 @@ struct WidgetCard {
     .onClick(() => {
       postCardAction(this, {
         action: 'router',
-        bundleName: 'com.follow.clash',
+        bundleName: 'com.follow.clash.hds',
         abilityName: 'EntryAbility'
       })
     })
