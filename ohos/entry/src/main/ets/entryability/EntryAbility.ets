@@ -18,6 +18,7 @@ import { util } from '@kit.ArkTS'
 import ServicePlugin from '../plugins/ServicePlugin'
 import AbilityConstant from '@ohos.app.ability.AbilityConstant'
 import AppPlugin from '../plugins/AppPlugin'
+import NavigationPlugin from '../plugins/NavigationPlugin'
 import NotificationManager from '../managers/NotificationManager'
 
 interface Connection {
@@ -76,6 +77,7 @@ export default class EntryAbility extends FlutterAbility {
     super.configureFlutterEngine(flutterEngine)
     flutterEngine.getPlugins()?.add(new AppPlugin(this))
     flutterEngine.getPlugins()?.add(new ServicePlugin(this))
+    flutterEngine.getPlugins()?.add(new NavigationPlugin(this))
     GeneratedPluginRegistrant.registerWith(flutterEngine)
   }
 

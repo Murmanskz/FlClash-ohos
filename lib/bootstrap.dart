@@ -14,6 +14,7 @@ import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/navigation.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/disclaimer.dart';
@@ -40,6 +41,16 @@ void bindMobileNavigation(ProviderContainer container) {
     },
     fireImmediately: true,
   );
+}
+
+void bindOhosNavigation(ProviderContainer container) {
+  OhosNavigation.instance
+    ..onSelect = (label) {
+      container.read(currentPageLabelProvider.notifier).toPage(label);
+    }
+    ..onToggleRunning = () {
+      container.read(commonActionProvider.notifier).toggleRunning();
+    };
 }
 
 class Bootstrap {
@@ -145,6 +156,9 @@ class Bootstrap {
     container.read(profilesProvider.notifier).setAndReorder(profiles);
     if (!system.isDesktop && !system.isTV) {
       bindMobileNavigation(container);
+    }
+    if (system.isOhos) {
+      bindOhosNavigation(container);
     }
     await AppLocalizations.load(
       getLocaleForString(config.appSettingProps.locale) ??

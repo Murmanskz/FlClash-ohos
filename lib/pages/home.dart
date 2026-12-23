@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/plugins/navigation.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/dashboard/widgets/start_button.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -106,7 +109,7 @@ class _HomeShell extends ConsumerWidget {
                   end: 0,
                   bottom: 0,
                   child: AnimatedVisibility.bottomNavigation(
-                    visible: isMobile && floating,
+                    visible: isMobile && floating && !system.isOhos,
                     child: _NavigationPadding(
                       child: NavigationDock(
                         destinations: [
@@ -125,6 +128,11 @@ class _HomeShell extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (system.isOhos)
+                  _OhosNavigationSync(
+                    visible: isMobile && floating,
+                    showStartButton: showStartButton,
+                  ),
               ],
             ),
           ),
@@ -152,6 +160,38 @@ class _HomeShell extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class _OhosNavigationSync extends ConsumerWidget {
+  const _OhosNavigationSync({
+    required this.visible,
+    required this.showStartButton,
+  });
+
+  final bool visible;
+  final bool showStartButton;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(navigationStateProvider);
+    final running = ref.watch(isStartProvider);
+    // 原生页签叠在整个 Flutter 画面之上，压入二级页面或弹窗时必须收起。
+    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        OhosNavigation.instance.update(
+          visible: visible && isCurrent,
+          labels: [for (final item in state.navigationItems) item.label],
+          titles: [
+            for (final item in state.navigationItems) item.label.label,
+          ],
+          index: state.currentIndex,
+          running: showStartButton ? running : null,
+        ),
+      );
+    });
+    return const SizedBox.shrink();
   }
 }
 
