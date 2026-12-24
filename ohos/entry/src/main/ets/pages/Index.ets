@@ -112,8 +112,9 @@ struct Index {
         }
       })
       // 页签栏以外的触摸必须穿透到下层 FlutterPage。
-      .hitTestBehavior(HitTestMode.Transparent)
-      .visibility(this.navigation.visible && this.navigation.labels.length > 0 ? Visibility.Visible : Visibility.None)
+      .opacity(this.navigation.visible && this.navigation.labels.length > 0 ? 1 : 0)
+      .translate({ y: this.navigation.visible && this.navigation.labels.length > 0 ? 0 : TABS_HEIGHT / 2 })
+      .hitTestBehavior(this.navigation.visible && this.navigation.labels.length > 0 ? HitTestMode.Transparent : HitTestMode.None)
       .onChange((index: number) => {
         const label = this.navigation.labels[index]
         if (label !== undefined && index !== this.navigation.index) {
