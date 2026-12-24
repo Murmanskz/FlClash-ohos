@@ -100,6 +100,7 @@ struct Index {
       .backgroundColor(Color.Transparent)
       .barFloatingStyle({
         barBottomMargin: 28,
+        adaptToHandedness: this.navigation.smartReach,
         systemMaterialEffect: {
           materialType: hdsMaterial.MaterialType.ADAPTIVE,
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
