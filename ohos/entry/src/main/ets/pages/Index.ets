@@ -2,7 +2,7 @@
 import common from '@ohos.app.ability.common'
 import { FlutterPage } from '@ohos/flutter_ohos'
 import { SymbolGlyphModifier, curves } from '@kit.ArkUI'
-import { HdsTabs, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit'
+import { HdsAnimationMode, HdsTabs, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit'
 import {
   EVENT_NAVIGATION_SELECT,
   EVENT_NAVIGATION_TOGGLE,
@@ -52,9 +52,17 @@ struct Index {
 
   onNavigationChange(): void {
     const next = parseNavigationState(this.navigationJson)
+    const visibleChanged = next.visible !== this.navigation.visible
     this.getUIContext().animateTo({ curve: curves.springMotion(0.42, 0.86) }, () => {
       this.navigation = next
     })
+    if (visibleChanged) {
+      if (next.visible) {
+        this.tabsController.applyShowAnimation(HdsAnimationMode.CLICK_ANIMATION)
+      } else {
+        this.tabsController.applyHideAnimation(HdsAnimationMode.CLICK_ANIMATION)
+      }
+    }
   }
 
   @Builder
@@ -112,8 +120,8 @@ struct Index {
         }
       })
       // 页签栏以外的触摸必须穿透到下层 FlutterPage。
-      .hitTestBehavior(HitTestMode.Transparent)
-      .visibility(this.navigation.visible && this.navigation.labels.length > 0 ? Visibility.Visible : Visibility.None)
+      .hitTestBehavior(this.navigation.visible ? HitTestMode.Transparent : HitTestMode.None)
+      .visibility(this.navigation.labels.length > 0 ? Visibility.Visible : Visibility.None)
       .onChange((index: number) => {
         const label = this.navigation.labels[index]
         if (label !== undefined && index !== this.navigation.index) {
