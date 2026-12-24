@@ -1,5 +1,7 @@
 
 import common from '@ohos.app.ability.common'
+import { motion } from '@kit.MultimodalAwarenessKit'
+import { BusinessError } from '@kit.BasicServicesKit'
 import { FlutterPage } from '@ohos/flutter_ohos'
 import { SymbolGlyphModifier, curves } from '@kit.ArkUI'
 import { HdsTabs, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit'
@@ -57,6 +59,25 @@ struct Index {
     })
   }
 
+  private probeHand(): void {
+    const toast = (message: string) => this.getUIContext().getPromptAction().showToast({ message, duration: 2500 })
+    toast(`跟手开关 adaptToHandedness = ${this.navigation.smartReach}`)
+    try {
+      motion.on('operatingHandChanged', (status: motion.OperatingHandStatus) => toast(`操作手 = ${status}（1 左，2 右）`))
+    } catch (err) {
+      toast(`操作手订阅失败 code=${(err as BusinessError).code}`)
+    }
+    try {
+      motion.on('holdingHandChanged', (status: motion.HoldingHandStatus) => toast(`握持手 = ${status}`))
+    } catch (err) {
+      toast(`握持手订阅失败 code=${(err as BusinessError).code}`)
+    }
+  }
+
+  onPageShow(): void {
+    setTimeout(() => this.probeHand(), 3000)
+  }
+
   @Builder
   startBuilder() {
     Column() {
@@ -103,6 +124,7 @@ struct Index {
       .backgroundColor(Color.Transparent)
       .barFloatingStyle({
         barBottomMargin: 28,
+        adaptToHandedness: this.navigation.smartReach,
         systemMaterialEffect: {
           materialType: hdsMaterial.MaterialType.ADAPTIVE,
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
