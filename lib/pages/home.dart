@@ -176,6 +176,9 @@ class _OhosNavigationSync extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
     final running = ref.watch(isStartProvider);
+    final smartReach = ref.watch(
+      appSettingProvider.select((state) => state.smartReach),
+    );
     // 原生页签叠在整个 Flutter 画面之上，压入二级页面或弹窗时必须收起。
     final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -188,6 +191,7 @@ class _OhosNavigationSync extends ConsumerWidget {
           ],
           index: state.currentIndex,
           running: showStartButton ? running : null,
+          smartReach: smartReach,
         ),
       );
     });

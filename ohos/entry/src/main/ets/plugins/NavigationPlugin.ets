@@ -19,6 +19,7 @@ export class NavigationState {
   index: number = 0
   // 0：不显示启停按钮；1：已停止；2：运行中。
   start: number = 0
+  smartReach: boolean = false
 }
 
 export function parseNavigationState(data: string): NavigationState {

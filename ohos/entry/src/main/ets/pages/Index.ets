@@ -1,7 +1,7 @@
 
 import common from '@ohos.app.ability.common'
 import { FlutterPage } from '@ohos/flutter_ohos'
-import { SymbolGlyphModifier } from '@kit.ArkUI'
+import { SymbolGlyphModifier, curves } from '@kit.ArkUI'
 import { HdsTabs, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit'
 import {
   EVENT_NAVIGATION_SELECT,
@@ -14,6 +14,9 @@ import {
 let storage = LocalStorage.getShared()
 const EVENT_BACK_PRESS = 'EVENT_BACK_PRESS'
 const TABS_HEIGHT = 128
+// HdsTabs 宽度小于 440vp 时，页签栏和迷你栏整体居中；更宽时只居中页签栏，迷你栏贴右边。
+const CENTERED_GROUP_MAX_WIDTH = 439
+const NAVIGATION_SPRING = curves.springMotion(0.42, 0.86)
 
 // $r 只接受字面量资源名，所以按页签逐个列出。
 function tabSymbolResource(label: string, selected: boolean): Resource {
@@ -42,13 +45,21 @@ struct Index {
   @LocalStorageLink('viewId') viewId: string = ''
   @StorageProp(NAVIGATION_STATE_KEY) @Watch('onNavigationChange') navigationJson: string = ''
   @State navigation: NavigationState = new NavigationState()
+  @State tabsWidth: number = CENTERED_GROUP_MAX_WIDTH
 
   aboutToAppear(): void {
-    this.onNavigationChange()
+    this.navigation = parseNavigationState(this.navigationJson)
   }
 
   onNavigationChange(): void {
-    this.navigation = parseNavigationState(this.navigationJson)
+    const next = parseNavigationState(this.navigationJson)
+    this.getUIContext().animateTo({ curve: NAVIGATION_SPRING }, () => {
+      this.navigation = next
+    })
+  }
+
+  private get shown(): boolean {
+    return this.navigation.visible && this.navigation.labels.length > 0
   }
 
   @Builder
@@ -57,6 +68,7 @@ struct Index {
       SymbolGlyph(this.navigation.start === 2 ? $r('sys.symbol.pause_fill') : $r('sys.symbol.play_fill'))
         .fontSize(24)
         .fontColor([$r('sys.color.ohos_id_color_activated')])
+        .symbolEffect(new ReplaceSymbolEffect(EffectScope.WHOLE), this.navigation.start)
     }
     .width('100%')
     .height('100%')
@@ -86,7 +98,7 @@ struct Index {
         }, (label: string, index: number) => `${label}:${this.navigation.titles[index]}`)
       }
       // 只占底部一条，内容区不能盖住上层 FlutterPage。
-      .width('100%')
+      .width(this.tabsWidth)
       .height(TABS_HEIGHT)
       .barOverlap(true)
       .vertical(false)
@@ -96,6 +108,7 @@ struct Index {
       .backgroundColor(Color.Transparent)
       .barFloatingStyle({
         barBottomMargin: 28,
+        adaptToHandedness: this.navigation.smartReach,
         systemMaterialEffect: {
           materialType: hdsMaterial.MaterialType.ADAPTIVE,
           materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
@@ -104,9 +117,10 @@ struct Index {
           miniBarBuilder: () => this.startBuilder()
         }
       })
-      // 页签栏以外的触摸必须穿透到下层 FlutterPage。
-      .hitTestBehavior(HitTestMode.Transparent)
-      .visibility(this.navigation.visible && this.navigation.labels.length > 0 ? Visibility.Visible : Visibility.None)
+      .opacity(this.shown ? 1 : 0)
+      .translate({ y: this.shown ? 0 : TABS_HEIGHT / 2 })
+      // 页签栏以外的触摸必须穿透到下层 FlutterPage；收起后整块都不接收触摸。
+      .hitTestBehavior(this.shown ? HitTestMode.Transparent : HitTestMode.None)
       .onChange((index: number) => {
         const label = this.navigation.labels[index]
         if (label !== undefined && index !== this.navigation.index) {
@@ -117,6 +131,9 @@ struct Index {
     .width('100%')
     .height('100%')
     .alignContent(Alignment.Bottom)
+    .onAreaChange((_: Area, area: Area) => {
+      this.tabsWidth = Math.min(Number(area.width), CENTERED_GROUP_MAX_WIDTH)
+    })
   }
 
   onBackPress(): boolean {

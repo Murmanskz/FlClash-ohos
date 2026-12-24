@@ -37,6 +37,7 @@ class OhosNavigation {
     required List<String> titles,
     required int index,
     required bool? running,
+    required bool smartReach,
   }) async {
     final state = jsonEncode({
       'visible': visible,
@@ -48,6 +49,7 @@ class OhosNavigation {
         false => 1,
         true => 2,
       },
+      'smartReach': smartReach,
     });
     if (state == _lastState) return;
     _lastState = state;
