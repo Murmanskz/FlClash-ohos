@@ -1,7 +1,7 @@
 
 import common from '@ohos.app.ability.common'
 import { FlutterPage } from '@ohos/flutter_ohos'
-import { SymbolGlyphModifier } from '@kit.ArkUI'
+import { SymbolGlyphModifier, curves } from '@kit.ArkUI'
 import { HdsTabs, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit'
 import {
   EVENT_NAVIGATION_SELECT,
@@ -51,7 +51,10 @@ struct Index {
   }
 
   onNavigationChange(): void {
-    this.navigation = parseNavigationState(this.navigationJson)
+    const next = parseNavigationState(this.navigationJson)
+    this.getUIContext().animateTo({ curve: curves.springMotion(0.42, 0.86) }, () => {
+      this.navigation = next
+    })
   }
 
   @Builder
